@@ -36,9 +36,9 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 
 ## Flows: the work behind a screen
 
-`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering and listening except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
+`web/src/flows/` does everything about opening an account, starting a circle, inviting, joining, asking, answering, listening and a circle's page except the looks and the words. Any design can stand on it, and [`integrate-it`](#the-steps) can play any design that does.
 
-1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
+1. Take a hook from `web/src/flows`: `useSignUp`, `useSignIn`, `useStartCircle`, `useInvite`, `useJoin`, `useHome`, `useCircle`, `useThing`, `useFile`, `useSounds`, `useAsk`, `useAnswer`, `useTell` or `useListen`. Each gives `[state, flow]`.
 2. Show what `state.show` says, with a `switch`. TypeScript then tells you which state you forgot, and which facts each one has.
 3. Every other change is a call on `flow`, such as `flow.record()` or `flow.send()`. None of them throws. What went wrong is in `state.trouble`, as a short name. Give each name its words in your copy file.
 4. Call `flow.open()` to try again, and after signing in. Opening and closing with the screen happens by itself.
@@ -48,6 +48,13 @@ Every error code is in `shared/src/errors.ts`. Give each one plain words in `web
 8. For Appa, `useSecret` takes the secret out of the address. At `kept`, his story is safe on his phone and goes by itself. He can play it in every state where `mine` isn't null.
 9. `lineAt(words.lines, sound.atMs)` is the caption being said now. Mark captions and `nextQuestion` as made by AI.
 10. Put a [step name](#the-steps) on each thing that is tapped, filled in or seen.
+
+For a circle's page:
+
+- `useCircle` gives `timeline`, the last to arrive first. A conversation is one card, where something was last said in it, with its question in `talk`. Show nothing for an `entry.kind` you don't know: gatherings will come as one more kind. Rather than numbered pages there is `more()`, while `more` isn't `none`.
+- `isNew` is only for conversations. The backend doesn't keep who has seen a post, a letter or a memory, so don't draw that.
+- `useListen` says by itself what was heard: something typed once it is shown, and something spoken once it has played to its end. A question to the person looking stays new until they have answered it.
+- `useThing({ kind, id })` opens a post, letter or memory. `useFile(mediaId)` shows a picture or film: give it a `key`, and call `broken()` on `onError`, because its address lasts only for minutes. `useSounds()` plays the voices, and one is enough for a whole page.
 
 For the way in:
 
@@ -117,6 +124,16 @@ The name of a field may be on the field itself, or on what is around it.
 - **Import the flows** from `web/src/flows` by a relative path. In `web-grey/src/screens/` that is `'../../../web/src/flows'`.
 - **From screen to screen** is the design's own choice. Only `/` and the [addresses below](#addresses-the-backend-already-links-to) are fixed. Whoever goes on to asking takes the person along: `useAsk({ personId, circleId, words })`. From listening, these are `thread.teller.personId`, `thread.circleId` and, for the idea from AI, `nextQuestion`.
 - **One hook can be several screens.** `useAsk` covers asking and what comes after sending, at `state.show === 'sent'`.
+  The page of a circle, at `/circles/:circleId`, and what is on it, at `/posts/:postId`, `/letters/:letterId`, `/memories/:memoryId` and `/threads/:threadId`:
+
+| Step           | On what                                                                      |
+| -------------- | ---------------------------------------------------------------------------- |
+| `circle.card`  | What opens one thing on the timeline, on each of them                        |
+| `circle.older` | What shows what came before. Only while there is something                   |
+| `thing.words`  | The words of a post or letter, on its own page. Left out when there are none |
+| `thing.play`   | Playing a voice in it, on each                                               |
+| `thing.file`   | A picture or film in it that can be seen, on each                            |
+
 - **Signed out in the middle:** show your own sign-in form, made with `useSignIn`, on the same page. Its button does `await signIn.signIn(email, password)`, and when `signIn.now().show` is `signed_in` then, it calls `flow.open()` for the whole page, or `flow.send()` when only sending was refused. That needs no effect. What they wrote or recorded is still there. Don't go to another address for it.
 - **Every page trouble except `signed_out` and `not_found` has a "Try again"** that calls `flow.open()`.
 - **Without a story,** at `no_story_yet`, no `listen.*` step has to be there. They come with `story`.
