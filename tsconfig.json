@@ -16,6 +16,8 @@
     "scripts",
     "api/src",
     "web/src",
+    "web-grey/src",
+    "web-grey/vite.config.ts",
     "tests",
     "evals",
     "*.ts",

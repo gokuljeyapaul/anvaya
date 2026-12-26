@@ -36,4 +36,8 @@ export const boundaries = [
     '(?:\\.\\./)+(?:api/src|shared)/',
     'The interface talks to the backend over HTTP, through web/src/api/client.',
   ]),
+  rule(['web-grey/src/**/*.{ts,tsx}'], onlyPackages('@anvaya/shared', 'react', 'react-dom/client'), [
+    '(?:\\.\\./)+(?:api/|shared/|web/src/(?!flows(?:/say|/same-words)?$))',
+    'A design has only looks and words. What it does comes from web/src/flows.',
+  ]),
 ]

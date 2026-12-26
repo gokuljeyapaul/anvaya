@@ -25,8 +25,8 @@ export interface Local {
   browser: (linkUrl?: string, origin?: string) => Call
   cookiesOf: (call: Call) => string
   close: () => Promise<void>
-  /** Closes, then starts again with the same settings and folder. */
-  restart: () => Promise<void>
+  /** Closes, then starts again with the same folder and settings, but for `other` ones. */
+  restart: (other?: Settings) => Promise<void>
 }
 
 /** Starts the whole backend on a free port, over real HTTP. Everything is closed and removed after the tests. */
@@ -37,9 +37,9 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
 
   return async (settings = {}) => {
     const all = { PORT: '0', DATABASE: 'folder', FILES: 'folder', DATA_FOLDER: await newFolder(), ...settings }
-    const start = async () => {
+    const start = async (other: Settings = {}) => {
       const startLocal = (await built('local.ts', 'startLocal')) as (settings: Settings) => Promise<Running>
-      const one = await startLocal(all)
+      const one = await startLocal({ ...all, ...other })
       running.add(one)
       return one
     }
@@ -52,9 +52,9 @@ export function startsLocally(): (settings?: Settings) => Promise<Local> {
       browser: browsersFor(() => current.url, settings.WEB_ORIGIN),
       cookiesOf: (call) => cookies.get(call)?.() ?? '',
       close,
-      restart: async () => {
+      restart: async (other) => {
         await close()
-        current = await start()
+        current = await start(other)
       },
     }
   }

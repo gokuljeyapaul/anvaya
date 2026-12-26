@@ -25,14 +25,16 @@ interface Maybe {
   check?: Check | null
   waits?: Wait[] | null
   opensAt?: string | null
+  isKeptBack?: true | null
 }
 /** As the database gives it. The contract leaves out what isn't there. */
 export type Found<Thing> = Omit<Thing, keyof Maybe> & Maybe
 
-export function leaveOutNulls<Row extends Maybe>({ forChild: child, textFrom, opensAt, ...row }: Row) {
+export function leaveOutNulls<Row extends Maybe>({ forChild: child, textFrom, opensAt, isKeptBack, ...row }: Row) {
   return {
     ...leaveOutCheck(row),
     ...(opensAt && { opensAt }),
+    ...(isKeptBack && { isKeptBack }),
     ...(child && { forChild: child }),
     ...(textFrom && { textFrom }),
   }
