@@ -176,7 +176,7 @@ async function mark(tab, take, step) {
 }
 
 /** As a finger would, so whatever lies on top of it gets the tap. @param {Tab} tab @param {any} found */
-async function tap({ ask }, { x, y, width, height }) {
+export async function tap({ ask }, { x, y, width, height }) {
   const at = { x: x + width / 2, y: y + height / 2, button: 'left', clickCount: 1 }
   await ask('Input.dispatchMouseEvent', { type: 'mousePressed', ...at })
   await sleep(60)

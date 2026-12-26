@@ -115,7 +115,7 @@ const withoutHelp = (all, asked) =>
     .filter(({ id, flows }) => asked.includes(id) && flows.some(isWithoutHelp))
     .map(
       ({ id }) =>
-        `> 🛑 **Help isn’t shown to somebody who isn’t well** (${designCalled(id)?.name ?? id}). When \`check.help\` is true, the screen has to show every number from \`helplinesFor\` that is for them, whatever the status is, so that it can be read and tapped. Please put \`data-step="check.help"\` on it.`,
+        `> 🛑 **Help isn’t shown to somebody who isn’t well** (${designCalled(id)?.name ?? id}). When \`check.help\` is true, the screen has to show whom they can call, whatever the status is, so that it can be read and tapped: the first numbers at once, and the others after one tap on \`help.more\` at most. Please put \`data-step="check.help"\` on it.`,
     )
 
 /** @param {Flow} flow @param {string} name */

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { inPage, openBrowser } from '../../scripts/integrate/browser.js'
 import { seesHelp } from '../../scripts/integrate/help.js'
+import { showsHelp } from '../../scripts/integrate/play-design.js'
 import { VOICES } from '../support/made/voices'
 import { temporaryFolders } from '../support/temporary'
 
@@ -53,6 +54,27 @@ it.each<[string, string, string[], string | null]>([
     await inPage(tab, (html: string) => void (document.body.innerHTML = html), page)
     const found: unknown = await inPage(tab, seesHelp, numbers)
     expect(found).toBe(seen)
+    await tab.close()
+  },
+  30_000,
+)
+
+const card = (more: string) => `<section data-step="check.help">${KIND} ${call(ONE)} ${more}</section>`
+const folded = (rest: string, name = 'help.more') =>
+  card(`<details><summary data-step="${name}">More ways to get help</summary>${rest}</details>`)
+
+it.each<[string, string, string | null]>([
+  ['the rest comes with one tap', folded(call(TWO)), 'lines'],
+  ['the rest is there at once', card(call(TWO)), 'lines'],
+  ['nothing opens the rest', folded(call(TWO), 'another'), null],
+  ['the rest lacks one', folded('Nobody else'), null],
+  ['the first one is folded away too', folded(call(TWO)).replace(call(ONE), ''), null],
+])(
+  'looks for the first helplines at once, and for the others after a tap: %s',
+  async (_what, page, seen) => {
+    const tab = await browser.newPhone()
+    await inPage(tab, (html: string) => void (document.body.innerHTML = html), page)
+    expect(await showsHelp(tab, { first: [ONE], all: [ONE, TWO] })).toBe(seen)
     await tab.close()
   },
   30_000,
