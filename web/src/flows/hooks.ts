@@ -1,4 +1,4 @@
-import type { CircleId, MediaId, ThreadId } from '@anvaya/shared'
+import type { ChildId, CircleId, MediaId, ThreadId } from '@anvaya/shared'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startRecording } from '../recording/microphone'
 import { createPhoneDrafts } from '../recording/phone-drafts'
@@ -7,6 +7,7 @@ import { createAnswer } from './answer'
 import { createAsk } from './ask'
 import type { AskNeeds } from './ask'
 import { backend } from './backend'
+import { createChild, createChildren } from './children'
 import { createCircle } from './circle'
 import { createFile } from './file'
 import { createGathering } from './gathering'
@@ -68,6 +69,9 @@ export const useStartCircle = () => useFlow(() => createStartCircle(call))
 export const useInvite = (circleId: CircleId) => useFlow(() => createInvite({ call, circleId }))
 export const useHome = () => useFlow(() => createHome(call, NEWS_EVERY_MS))
 export const useCircle = (circleId: CircleId) => useFlow(() => createCircle({ call, circleId, everyMs: NEWS_EVERY_MS }))
+/** The children they look after, and making a profile. Nobody else sees them. */
+export const useChildren = () => useFlow(() => createChildren(call))
+export const useChild = (childId: ChildId) => useFlow(() => createChild(call, childId))
 export const useThing = (which: Which) => useFlow(() => createThing(call, which, NEWS_EVERY_MS))
 export const usePosting = (start?: { circleId?: string | undefined }) =>
   useFlow(() => createPosting({ call, ...phone, ...(start && { start }) }))

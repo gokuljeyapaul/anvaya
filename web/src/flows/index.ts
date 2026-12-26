@@ -6,6 +6,7 @@ export type { Askable, Place } from './askable'
 export type { AskTrouble } from './ask-trouble'
 export { lineAt } from './captions'
 export type { Caption } from './captions'
+export type { AboutChild, ChildPage, ChildrenPage, ChildState, ChildTrouble, NewChild } from './children'
 export type { CirclePage, TimelineItem } from './circle'
 export type { EntryTrouble } from './entering'
 export type { Home, HomePage, Pinning } from './home'
@@ -18,6 +19,8 @@ export { circlesInOrder, nameIn } from './home'
 export {
   useAnswer,
   useAsk,
+  useChild,
+  useChildren,
   useCircle,
   useFile,
   useHome,
